@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REVIVE Attendance Scanner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(135deg, #090b26 0%, #1d1542 50%, #4d172d 100%);
+      background-attachment: fixed;
+      color: #fff4e0;
+      font-family: 'Inter', 'Cairo', sans-serif;
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(11, 13, 38, 0.9);
+      border: 1px solid rgba(244, 185, 66, 0.25);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff4e0;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      color: #cfc7d8;
+      margin-top: 2px;
+    }
+
+    .counter-box {
+      text-align: right;
+    }
+
+    .counter-num {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #00e676;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counter-label {
+      font-size: 0.78rem;
+      color: #cfc7d8;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Inter', 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-scan {
+      background: linear-gradient(135deg, #ef3340, #e8540d);
+      color: #fff;
+    }
+
+    .btn-stop {
+      background: #2c2856;
+      color: #fff4e0;
+      display: none;
+    }
+
+    .btn-excel {
+      background: #00c853;
+      color: #031c0b;
+    }
+
+    .btn-sound {
+      flex: 0 0 auto;
+      min-width: auto;
+      background: #1b194b;
+      color: #f4b942;
+      border: 1px solid rgba(244, 185, 66, 0.35);
+    }
+
+    #readerWrap {
+      display: none;
+      margin-top: 16px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #050614;
+    }
+
+    .alert-banner {
+      display: none;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+      animation: pop 0.25s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .alert-ok {
+      background: rgba(0, 200, 83, 0.18);
+      border: 2px solid #00e676;
+    }
+
+    .alert-already {
+      background: rgba(244, 185, 66, 0.18);
+      border: 2px solid #f4b942;
+    }
+
+    .alert-err {
+      background: rgba(239, 51, 64, 0.2);
+      border: 2px solid #ef3340;
+    }
+
+    .alert-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .alert-detail {
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .manual-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .manual-box input {
+      flex: 1;
+      background: #07081a;
+      border: 1px solid rgba(244, 185, 66, 0.28);
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 11px 10px;
+      color: #f4b942;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(255, 244, 224, 0.18);
+    }
+
+    tbody td {
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(255, 244, 224, 0.08);
+      color: #fff4e0;
+    }
+
+    tbody tr:first-child td {
+      background: rgba(0, 230, 118, 0.06);
+    }
+
+    .id-badge {
+      background: rgba(239, 51, 64, 0.18);
+      border: 1px solid rgba(239, 51, 64, 0.45);
+      color: #ffb3b8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: #94a3b8;
+      padding: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="card">
+      <div class="top-header">
+        <div>
+          <div class="brand-title">REVIVE Attendance Scanner</div>
+          <div class="brand-sub" id="syncStatus">Live Cloud Sync Active • Hall ه1</div>
+        </div>
+        <div class="counter-box">
+          <div class="counter-num" id="totalCounter">000</div>
+          <div class="counter-label">Total checked-in attendees</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-scan" id="startBtn" onclick="startCamera()">📷 Start QR Scan</button>
+        <button class="btn btn-stop" id="stopBtn" onclick="stopCamera()">⏹️ Stop Camera</button>
+        <button class="btn btn-excel" onclick="exportToExcel()">📥 Export Excel (.xlsx)</button>
+        <button class="btn btn-sound" id="soundBtn" onclick="toggleSound()">🔊</button>
+      </div>
+
+      <div id="readerWrap">
+        <div id="reader"></div>
+      </div>
+
+      <div class="manual-box">
+        <input type="text" id="manualInput" placeholder="Manual fallback: #RV-9600, Name, Section" />
+        <button class="btn btn-sound" onclick="manualAdd()">+ Add</button>
+      </div>
+    </div>
+
+    <div id="alertBanner" class="alert-banner">
+      <div class="alert-title" id="alertTitle">—</div>
+      <div class="alert-detail" id="alertDetail">—</div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Check-in Time</th>
+              <th>Name</th>
+              <th>ID</th>
+              <th>Section</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceBody">
+            <tr class="empty-row">
+              <td colspan="4">No attendees scanned yet. Tap "Start QR Scan" to begin.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Libraries: QR Scanner + Real Excel (.xlsx) Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    const ATTENDANCE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxHIIP4vYHeUMPz70HhdIQp6gLiNLyVQwl3UcvYZZ1Q-s17QnrHVZCT9yD8cp95jTHlLQ/exec";
+
+    const STORAGE_KEY = "revive_attendance_records_v1";
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let html5QrCode = null;
+    let isScanning = false;
+    let isProcessing = false;
+    let soundOn = true;
+    let audioCtx = null;
+
+    renderTable();
+    syncFromSheet();
+    setInterval(syncFromSheet, 5000);
+
+    async function syncFromSheet() {
+      try {
+        const res = await fetch(ATTENDANCE_SCRIPT_URL + "?action=list", { redirect: "follow" });
+        const data = await res.json();
+        if (data && data.status === "list" && Array.isArray(data.rows)) {
+          records = data.rows;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          renderTable();
+          document.getElementById("syncStatus").textContent = "Live Cloud Sync Active • Hall ه1";
+        }
+      } catch (e) {
+        document.getElementById("syncStatus").textContent = "Offline / Reconnecting... • Hall ه1";
+      }
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+    }
+
+    function playBeep(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "ok") {
+          osc.frequency.setValueAtTime(820, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(1180, audioCtx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.24);
+        } else {
+          osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(220, audioCtx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.32);
+        }
+      } catch (e) {}
+    }
+
+    function formatNow() {
+      return new Date().toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      });
+    }
+
+    function parseReviveQR(raw) {
+      const idMatch = raw.match(/#?RV-\d{4}/i);
+      if (!idMatch) return null;
+      let id = idMatch[0].toUpperCase();
+      if (!id.startsWith("#")) id = "#" + id;
+
+      const nameMatch = raw.match(/Name:\s*([^\r\n]+)/i);
+      const secMatch = raw.match(/Section:\s*([^\r\n]+)/i);
+
+      return {
+        id: id,
+        name: nameMatch ? nameMatch[1].trim() : "Attendee",
+        section: secMatch ? secMatch[1].trim() : "-"
+      };
+    }
+
+    async function startCamera() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+
+      document.getElementById("readerWrap").style.display = "block";
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          onScanSuccess
+        );
+        isScanning = true;
+        document.getElementById("startBtn").style.display = "none";
+        document.getElementById("stopBtn").style.display = "inline-flex";
+      } catch (err) {
+        alert("Camera permission required. Make sure the page is opened via HTTPS.");
+      }
+    }
+
+    async function stopCamera() {
+      if (html5QrCode && isScanning) {
+        await html5QrCode.stop();
+        isScanning = false;
+        document.getElementById("readerWrap").style.display = "none";
+        document.getElementById("startBtn").style.display = "inline-flex";
+        document.getElementById("stopBtn").style.display = "none";
+      }
+    }
+
+    function onScanSuccess(decodedText) {
+      if (isProcessing) return;
+      const parsed = parseReviveQR(decodedText);
+      if (!parsed) {
+        isProcessing = true;
+        playBeep("warn");
+        showAlert("err", "❌ Invalid QR Code", "This QR code does not belong to REVIVE.");
+        setTimeout(() => { isProcessing = false; }, 2000);
+        return;
+      }
+      handleCheckIn(parsed);
+    }
+
+    function manualAdd() {
+      const val = document.getElementById("manualInput").value.trim();
+      if (!val) return;
+      const parts = val.split(",").map(s => s.trim());
+      let id = parts[0].toUpperCase();
+      if (/^\d{4}$/.test(id)) id = "#RV-" + id;
+      if (!id.startsWith("#") && id.startsWith("RV-")) id = "#" + id;
+      const name = parts[1] || "Manual Entry";
+      const section = parts[2] || "-";
+      document.getElementById("manualInput").value = "";
+      handleCheckIn({ id, name, section });
+    }
+
+    async function handleCheckIn(entry) {
+      isProcessing = true;
+      const nowTime = formatNow();
+
+      const localDup = records.find(r => r.id.toUpperCase() === entry.id.toUpperCase());
+      if (localDup) {
+        playBeep("warn");
+        showAlert("already", "⚠️ Already Checked In! (مسجل مسبقاً)", `${localDup.name} (${localDup.id}) • ${localDup.time}`);
+        setTimeout(() => { isProcessing = false; }, 2200);
+        return;
+      }
+
+      try {
+        const url = ATTENDANCE_SCRIPT_URL +
+          "?action=checkin" +
+          "&id=" + encodeURIComponent(entry.id) +
+          "&name=" + encodeURIComponent(entry.name) +
+          "&section=" + encodeURIComponent(entry.section) +
+          "&time=" + encodeURIComponent(nowTime);
+
+        const res = await fetch(url, { redirect: "follow" });
+        const data = await res.json();
+
+        if (data.rows) {
+          records = data.rows;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          renderTable();
+        }
+
+        if (data.status === "already") {
+          playBeep("warn");
+          showAlert("already", "⚠️ Already Checked In! (مسجل مسبقاً)", `${data.record.name} (${data.record.id}) • ${data.record.time}`);
+        } else if (data.status === "ok") {
+          playBeep("ok");
+          showAlert("ok", "✅ Check-In Successful! (تم تسجيل الحضور)", `${data.record.name} • ${data.record.id} • Sec ${data.record.section}`);
+        } else {
+          playBeep("warn");
+          showAlert("err", "❌ Error", "Could not save check-in.");
+        }
+      } catch (err) {
+        playBeep("warn");
+        showAlert("err", "❌ Connection Error", "Could not reach the Google Sheet. Check internet or Apps Script access.");
+      }
+
+      setTimeout(() => { isProcessing = false; }, 2200);
+    }
+
+    function showAlert(type, title, detail) {
+      const box = document.getElementById("alertBanner");
+      box.className = "alert-banner alert-" + type;
+      box.style.display = "block";
+      document.getElementById("alertTitle").textContent = title;
+      document.getElementById("alertDetail").textContent = detail;
+    }
+
+    function renderTable() {
+      document.getElementById("totalCounter").textContent = String(records.length).padStart(3, "0");
+      const tbody = document.getElementById("attendanceBody");
+      if (!records.length) {
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="4">No attendees scanned yet. Tap "Start QR Scan" to begin.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = records.map(r => `
+        <tr>
+          <td>${escapeHtml(r.time)}</td>
+          <td><strong>${escapeHtml(r.name)}</strong></td>
+          <td><span class="id-badge">${escapeHtml(r.id)}</span></td>
+          <td>${escapeHtml(r.section)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function exportToExcel() {
+      if (!records.length) {
+        alert("No attendance records to export yet!");
+        return;
+      }
+
+      if (typeof XLSX !== "undefined") {
+        const wsData = [
+          ["Check-in Time", "Name", "ID", "Section"],
+          ...records.map(r => [r.time, r.name, r.id, r.section])
+        ];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        XLSX.utils.book_append_sheet(wb, ws, "REVIVE Attendance");
+        XLSX.writeFile(wb, "REVIVE-Attendance.xlsx");
+        return;
+      }
+
+      const csvRows = [
+        ["Check-in Time", "Name", "ID", "Section"].join(","),
+        ...records.map(r =>
+          [r.time, r.name, r.id, r.section]
+            .map(v => `"${String(v).replace(/"/g, '""')}"`)
+            .join(",")
+        )
+      ];
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "REVIVE-Attendance.csv";
+      link.click();
+    }
+  </script>
+</body>
+</html>
